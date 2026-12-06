@@ -81,17 +81,17 @@ run "kms_audit_security_defaults" {
   }
 
   assert {
-    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config[0].text_data_delivery_enabled == false
+    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config.text_data_delivery_enabled == false
     error_message = "text_data_delivery_enabled must default to false to avoid raw prompt/PII leakage."
   }
 
   assert {
-    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config[0].image_data_delivery_enabled == false
+    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config.image_data_delivery_enabled == false
     error_message = "image_data_delivery_enabled must default to false."
   }
 
   assert {
-    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config[0].embedding_data_delivery_enabled == false
+    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config.embedding_data_delivery_enabled == false
     error_message = "embedding_data_delivery_enabled must default to false."
   }
 }
