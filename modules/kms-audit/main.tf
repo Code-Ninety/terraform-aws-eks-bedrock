@@ -72,9 +72,7 @@ locals {
           "kms:Encrypt*",
           "kms:Decrypt*",
           "kms:ReEncrypt*",
-          "kms:GenerateDataKey*",
-          "kms:DescribeKey",
-          "kms:CreateGrant"
+          "kms:GenerateDataKey*"
         ]
         Resource = "*"
         Condition = {
@@ -83,6 +81,40 @@ locals {
           }
           ArnLike = {
             "kms:EncryptionContext:aws:eks:arn" = "arn:aws:eks:${local.region}:${local.account_id}:cluster/*"
+          }
+        }
+      },
+      {
+        Sid    = "AllowEKSSecretsKeyInspection"
+        Effect = "Allow"
+        Principal = {
+          Service = "eks.amazonaws.com"
+        }
+        Action = [
+          "kms:DescribeKey",
+          "kms:ListGrants"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = local.account_id
+          }
+        }
+      },
+      {
+        Sid    = "AllowEKSSecretsGrants"
+        Effect = "Allow"
+        Principal = {
+          Service = "eks.amazonaws.com"
+        }
+        Action   = "kms:CreateGrant"
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = local.account_id
+          }
+          Bool = {
+            "kms:GrantIsForAWSResource" = "true"
           }
         }
       }

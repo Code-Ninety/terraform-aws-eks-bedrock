@@ -77,10 +77,21 @@ variable "public_access_cidrs" {
   }
 }
 
+variable "authentication_mode" {
+  type        = string
+  description = "Amazon EKS cluster authentication mode (API or API_AND_CONFIG_MAP)."
+  default     = "API"
+
+  validation {
+    condition     = contains(["API", "API_AND_CONFIG_MAP"], var.authentication_mode)
+    error_message = "authentication_mode must be API or API_AND_CONFIG_MAP."
+  }
+}
+
 variable "bootstrap_cluster_creator_admin_permissions" {
   type        = bool
-  description = "Whether the IAM principal creating the cluster receives initial EKS cluster-admin access."
-  default     = true
+  description = "Whether the IAM principal creating the cluster receives initial EKS cluster-admin access. Defaults to false (fail-closed)."
+  default     = false
 }
 
 variable "workload_namespace" {

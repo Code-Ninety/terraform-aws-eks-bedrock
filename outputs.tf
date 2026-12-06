@@ -58,6 +58,11 @@ output "cluster_endpoint" {
   description = "Private Kubernetes API server endpoint."
 }
 
+output "cluster_security_group_id" {
+  value       = module.eks_irsa_bedrock.cluster_security_group_id
+  description = "EKS-managed cluster security group ID created for node-to-control-plane communication."
+}
+
 output "cluster_certificate_authority_data" {
   value       = module.eks_irsa_bedrock.cluster_certificate_authority_data
   description = "Base64-encoded certificate authority data for the EKS cluster."

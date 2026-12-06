@@ -1,5 +1,7 @@
 data "aws_caller_identity" "current" {}
 
+data "aws_region" "current" {}
+
 locals {
   account_id       = data.aws_caller_identity.current.account_id
   oidc_issuer_url  = aws_eks_cluster.this.identity[0].oidc[0].issuer
@@ -61,6 +63,11 @@ locals {
         "kms:GenerateDataKey"
       ]
       Resource = [var.kms_key_arn]
+      Condition = {
+        StringEquals = {
+          "kms:ViaService" = "bedrock.${data.aws_region.current.name}.amazonaws.com"
+        }
+      }
     }
   ]
 
@@ -101,6 +108,41 @@ resource "aws_iam_role_policy_attachment" "cluster_policy" {
 resource "aws_iam_role_policy_attachment" "cluster_vpc_controller" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSVPCResourceController"
   role       = aws_iam_role.cluster.name
+}
+
+resource "aws_iam_role_policy" "cluster_kms" {
+  name = "eks-cluster-kms-envelope"
+  role = aws_iam_role.cluster.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowEKSClusterKMSKeyUsage"
+        Effect = "Allow"
+        Action = [
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:ListGrants",
+          "kms:DescribeKey"
+        ]
+        Resource = [var.kms_key_arn]
+      },
+      {
+        Sid    = "AllowEKSClusterKMSCreateGrant"
+        Effect = "Allow"
+        Action = [
+          "kms:CreateGrant"
+        ]
+        Resource = [var.kms_key_arn]
+        Condition = {
+          Bool = {
+            "kms:GrantIsForAWSResource" = "true"
+          }
+        }
+      }
+    ]
+  })
 }
 
 resource "aws_security_group" "cluster" {
@@ -148,7 +190,7 @@ resource "aws_eks_cluster" "this" {
   ]
 
   access_config {
-    authentication_mode                         = "API_AND_CONFIG_MAP"
+    authentication_mode                         = var.authentication_mode
     bootstrap_cluster_creator_admin_permissions = var.bootstrap_cluster_creator_admin_permissions
   }
 
@@ -179,6 +221,7 @@ resource "aws_eks_cluster" "this" {
   depends_on = [
     aws_iam_role_policy_attachment.cluster_policy,
     aws_iam_role_policy_attachment.cluster_vpc_controller,
+    aws_iam_role_policy.cluster_kms,
     aws_cloudwatch_log_group.eks
   ]
 }

@@ -62,4 +62,9 @@ resource "aws_bedrock_guardrail_version" "this" {
   guardrail_arn = aws_bedrock_guardrail.this.guardrail_arn
   description   = var.version_description
   skip_destroy  = var.skip_destroy_version
+
+  lifecycle {
+    create_before_destroy = true
+    replace_triggered_by  = [aws_bedrock_guardrail.this]
+  }
 }

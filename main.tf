@@ -62,6 +62,7 @@ module "eks_irsa_bedrock" {
   log_retention_days                          = var.log_retention_days
   endpoint_public_access                      = var.endpoint_public_access
   public_access_cidrs                         = var.public_access_cidrs
+  authentication_mode                         = var.authentication_mode
   bootstrap_cluster_creator_admin_permissions = var.bootstrap_cluster_creator_admin_permissions
   workload_namespace                          = var.workload_namespace
   workload_service_account                    = var.workload_service_account
