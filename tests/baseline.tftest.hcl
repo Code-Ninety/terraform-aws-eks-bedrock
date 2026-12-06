@@ -94,6 +94,11 @@ run "kms_audit_security_defaults" {
     condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config.embedding_data_delivery_enabled == false
     error_message = "embedding_data_delivery_enabled must default to false."
   }
+
+  assert {
+    condition     = aws_s3_bucket_lifecycle_configuration.audit.rule[0].status == "Enabled" && anytrue([for t in aws_s3_bucket_lifecycle_configuration.audit.rule[0].transition : t.days == 90 && t.storage_class == "GLACIER_IR"])
+    error_message = "Audit bucket lifecycle rule must transition logs to GLACIER_IR after 90 days."
+  }
 }
 
 run "vpc_privatelink_zero_egress" {
@@ -116,8 +121,8 @@ run "vpc_privatelink_zero_egress" {
   }
 
   assert {
-    condition     = length(aws_vpc_endpoint.interface) == 4
-    error_message = "Expected 4 Interface VPC Endpoints (bedrock-runtime, bedrock-agent-runtime, sts, logs)."
+    condition     = length(aws_vpc_endpoint.interface) == 9
+    error_message = "Expected 9 Interface VPC Endpoints when enable_eks_node_endpoints is true."
   }
 
   assert {
@@ -131,8 +136,39 @@ run "vpc_privatelink_zero_egress" {
   }
 
   assert {
+    condition     = jsondecode(aws_vpc_endpoint.s3.policy).Statement[0].Condition.StringEquals["aws:ResourceAccount"] == "123456789012" && jsondecode(aws_vpc_endpoint.s3.policy).Statement[0].Condition.StringEquals["aws:PrincipalAccount"] == "123456789012"
+    error_message = "S3 Gateway Endpoint policy must enforce aws:ResourceAccount and aws:PrincipalAccount."
+  }
+
+  assert {
+    condition     = contains(jsondecode(aws_vpc_endpoint.s3.policy).Statement[1].Resource, "arn:aws:s3:::prod-us-east-1-starport-layer-bucket/*")
+    error_message = "S3 Gateway Endpoint policy must allow read access to regional AWS ECR starport layer bucket."
+  }
+
+  assert {
     condition     = aws_vpc_security_group_ingress_rule.vpce_https.from_port == 443 && aws_vpc_security_group_ingress_rule.vpce_https.to_port == 443
     error_message = "Interface VPC Endpoint security group must allow TCP 443 only."
+  }
+}
+
+run "vpc_privatelink_minimal_endpoints" {
+  command = plan
+
+  module {
+    source = "./modules/vpc-privatelink"
+  }
+
+  variables {
+    name_prefix               = "fintech-prod"
+    cluster_name              = "fintech-prod-eks"
+    availability_zones        = ["us-east-1a", "us-east-1b"]
+    kms_key_arn               = "arn:aws:kms:us-east-1:123456789012:key/11111111-2222-3333-4444-555555555555"
+    enable_eks_node_endpoints = false
+  }
+
+  assert {
+    condition     = length(aws_vpc_endpoint.interface) == 4
+    error_message = "Expected 4 Interface VPC Endpoints when enable_eks_node_endpoints is false."
   }
 }
 
@@ -177,6 +213,16 @@ run "eks_irsa_fail_closed_and_no_wildcards" {
   }
 
   assert {
+    condition     = aws_eks_cluster.this.access_config[0].authentication_mode == "API" && aws_eks_cluster.this.access_config[0].bootstrap_cluster_creator_admin_permissions == false
+    error_message = "EKS cluster must default to API authentication mode with bootstrap_cluster_creator_admin_permissions disabled."
+  }
+
+  assert {
+    condition     = aws_iam_role_policy.cluster_kms.name == "eks-cluster-kms-envelope" && contains(jsondecode(aws_iam_role_policy.cluster_kms.policy).Statement[0].Action, "kms:Encrypt") && jsondecode(aws_iam_role_policy.cluster_kms.policy).Statement[1].Condition.Bool["kms:GrantIsForAWSResource"] == "true"
+    error_message = "EKS cluster role must include cluster_kms inline policy with CreateGrant GrantIsForAWSResource condition."
+  }
+
+  assert {
     condition     = !contains(flatten([for s in jsondecode(aws_iam_policy.bedrock_workload.policy).Statement : s.Resource]), "*")
     error_message = "Bedrock IRSA IAM policy must never contain wildcard * resources."
   }
@@ -184,6 +230,11 @@ run "eks_irsa_fail_closed_and_no_wildcards" {
   assert {
     condition     = jsondecode(aws_iam_policy.bedrock_workload.policy).Statement[0].Condition.StringEquals["aws:SourceVpce"][0] == "vpce-0123456789abcdef0"
     error_message = "Bedrock model invocation statement must enforce aws:SourceVpce when endpoint IDs are provided."
+  }
+
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.bedrock_workload.policy).Statement : s if s.Sid == "UseCustomerManagedBedrockKey"]).Condition.StringEquals["kms:ViaService"] == "bedrock.us-east-1.amazonaws.com"
+    error_message = "Bedrock IRSA KMS statement must restrict usage via kms:ViaService to the regional Bedrock service."
   }
 }
 
@@ -207,6 +258,11 @@ run "bedrock_guardrail_defaults" {
   assert {
     condition     = anytrue([for p in aws_bedrock_guardrail.this.sensitive_information_policy_config[0].pii_entities_config : p.type == "CREDIT_DEBIT_CARD_NUMBER" && p.action == "BLOCK"])
     error_message = "Guardrail must BLOCK CREDIT_DEBIT_CARD_NUMBER entities by default."
+  }
+
+  assert {
+    condition     = can(regex("create_before_destroy\\s*=\\s*true", file("${path.module}/main.tf"))) && can(regex("replace_triggered_by\\s*=\\s*\\[aws_bedrock_guardrail\\.this\\]", file("${path.module}/main.tf")))
+    error_message = "aws_bedrock_guardrail_version must configure create_before_destroy and replace_triggered_by on aws_bedrock_guardrail.this."
   }
 }
 

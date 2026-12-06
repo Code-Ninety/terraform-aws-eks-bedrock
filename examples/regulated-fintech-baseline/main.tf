@@ -27,7 +27,10 @@ module "eks_bedrock" {
   workload_service_account = "kyc-reviewer"
 
   allowed_bedrock_model_arns = [
-    "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0",
+    "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-sonnet-4-20250514-v1:0",
+    "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-4-20250514-v1:0",
+    "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-sonnet-4-20250514-v1:0",
+    "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-4-20250514-v1:0",
     "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
   ]
 

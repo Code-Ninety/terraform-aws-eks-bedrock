@@ -4,6 +4,29 @@ All notable changes to this module are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-06
+
+### Added
+
+- `modules/eks-irsa-bedrock`: Added `aws_iam_role_policy.cluster_kms` granting `kms:Encrypt`, `kms:Decrypt`, `kms:ListGrants`, `kms:DescribeKey`, and `kms:CreateGrant` (conditioned on `kms:GrantIsForAWSResource = "true"`) so EKS Kubernetes secrets envelope encryption applies cleanly on live AWS accounts.
+- `modules/eks-irsa-bedrock` & root module: Added configurable `authentication_mode` (default `"API"`) and exported `cluster_security_group_id`.
+- `modules/vpc-privatelink` & root module: Added `enable_eks_node_endpoints` (default `true`) to provision `ec2`, `ecr.api`, `ecr.dkr`, `eks`, and `kms` Interface VPC Endpoints alongside `bedrock-runtime`, `bedrock-agent-runtime`, `sts`, and `logs` (9 Interface endpoints total) for NAT-free worker node bootstrap.
+- `modules/kms-audit`: Added `aws_s3_bucket_lifecycle_configuration.audit` transitioning audit logs to `GLACIER_IR` after 90 days.
+- `.tflint.hcl`: Enabled `tflint-ruleset-aws` (`0.34.0`) for AWS provider static checks.
+
+### Changed
+
+- `modules/eks-irsa-bedrock` & root module: Changed `bootstrap_cluster_creator_admin_permissions` default to `false` (fail-closed) and `authentication_mode` default to `"API"`.
+- `modules/eks-irsa-bedrock`: Scoped pod IRSA KMS permissions with `kms:ViaService = "bedrock.<region>.amazonaws.com"` so workloads cannot decrypt S3 audit logs or EKS secrets directly.
+- `modules/vpc-privatelink`: Replaced the S3 Gateway Endpoint policy with an anti-exfiltration policy enforcing `aws:PrincipalAccount` and `aws:ResourceAccount` (with read-only allowance for the regional AWS ECR `prod-<region>-starport-layer-bucket`), and removed the redundant `aws_vpc_security_group_egress_rule.vpce_https_vpc` rule from the stateful VPC endpoint security group.
+- `examples/regulated-fintech-baseline`: Updated `allowed_bedrock_model_arns` to demonstrate both a Claude Sonnet 4 cross-region inference profile ARN and its underlying regional foundation model ARNs.
+- `README.md`: Clarified in the compliance mapping that AWS IAM cannot force `guardrailIdentifier` on `bedrock:InvokeModel`, so mandatory guardrail enforcement pairs with an application-layer gateway such as `Code-Ninety/claude-bedrock-mcp-server`.
+
+### Fixed
+
+- `modules/bedrock-guardrail`: Added `lifecycle { create_before_destroy = true; replace_triggered_by = [aws_bedrock_guardrail.this] }` to `aws_bedrock_guardrail_version.this` so guardrail rule changes publish a new immutable version instead of remaining pinned to `"1"`.
+- `modules/kms-audit`: Separated KMS key policy statements for `eks.amazonaws.com` `DescribeKey`/`CreateGrant` and added `aws_s3_bucket_server_side_encryption_configuration.audit` and `aws_s3_bucket_policy.audit` to `depends_on` on `aws_bedrock_model_invocation_logging_configuration.this`.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added
