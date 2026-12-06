@@ -1,0 +1,55 @@
+name: Terraform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-test:
+    name: Format, Validate, Lint, and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Check canonical formatting
+        run: terraform fmt -check -recursive
+
+      - name: Validate root, child modules, and examples
+        run: |
+          for dir in \
+            . \
+            modules/kms-audit \
+            modules/vpc-privatelink \
+            modules/eks-irsa-bedrock \
+            modules/bedrock-guardrail \
+            examples/regulated-fintech-baseline; do
+            echo "Validating ${dir}..."
+            terraform -chdir="${dir}" init -backend=false -input=false
+            terraform -chdir="${dir}" validate
+          done
+
+      - name: Initialize and run TFLint
+        run: |
+          tflint --init
+          tflint --recursive
+
+      - name: Run Terraform mock unit tests
+        run: |
+          terraform init -backend=false -input=false
+          terraform test -verbose
