@@ -6,12 +6,22 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
   region     = data.aws_region.current.name
 
-  interface_endpoint_services = toset([
+  base_interface_endpoint_services = [
     "bedrock-runtime",
     "bedrock-agent-runtime",
     "sts",
     "logs"
-  ])
+  ]
+
+  eks_node_endpoint_services = var.enable_eks_node_endpoints ? [
+    "ec2",
+    "ecr.api",
+    "ecr.dkr",
+    "eks",
+    "kms"
+  ] : []
+
+  interface_endpoint_services = toset(concat(local.base_interface_endpoint_services, local.eks_node_endpoint_services))
 
   endpoint_account_policy = jsonencode({
     Version = "2012-10-17"
@@ -22,6 +32,43 @@ locals {
         Principal = "*"
         Action    = "*"
         Resource  = "*"
+        Condition = {
+          StringEquals = {
+            "aws:PrincipalAccount" = local.account_id
+          }
+        }
+      }
+    ]
+  })
+
+  s3_gateway_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowOwningAccountS3Resources"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = "*"
+        Condition = {
+          StringEquals = {
+            "aws:PrincipalAccount" = local.account_id
+            "aws:ResourceAccount"  = local.account_id
+          }
+        }
+      },
+      {
+        Sid       = "AllowAWSECRStarportLayerBucket"
+        Effect    = "Allow"
+        Principal = "*"
+        Action = [
+          "s3:GetObject",
+          "s3:GetBucketLocation"
+        ]
+        Resource = [
+          "arn:aws:s3:::prod-${local.region}-starport-layer-bucket",
+          "arn:aws:s3:::prod-${local.region}-starport-layer-bucket/*"
+        ]
         Condition = {
           StringEquals = {
             "aws:PrincipalAccount" = local.account_id
@@ -107,15 +154,7 @@ resource "aws_vpc_security_group_ingress_rule" "vpce_https" {
   tags              = var.tags
 }
 
-resource "aws_vpc_security_group_egress_rule" "vpce_https_vpc" {
-  security_group_id = aws_security_group.vpce.id
-  description       = "Allow TLS 443 return traffic inside VPC CIDR"
-  cidr_ipv4         = aws_vpc.this.cidr_block
-  from_port         = 443
-  to_port           = 443
-  ip_protocol       = "tcp"
-  tags              = var.tags
-}
+# AWS security groups are stateful, so return traffic for allowed inbound HTTPS connections is permitted without an egress rule.
 
 resource "aws_vpc_endpoint" "interface" {
   for_each = local.interface_endpoint_services
@@ -138,7 +177,7 @@ resource "aws_vpc_endpoint" "s3" {
   service_name      = "com.amazonaws.${local.region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = aws_route_table.private[*].id
-  policy            = local.endpoint_account_policy
+  policy            = local.s3_gateway_policy
 
   tags = merge(var.tags, {
     Name = "${var.name_prefix}-vpce-s3"

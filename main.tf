@@ -30,13 +30,14 @@ module "kms_audit" {
 module "vpc_privatelink" {
   source = "./modules/vpc-privatelink"
 
-  name_prefix        = "${var.name_prefix}-${var.environment}"
-  cluster_name       = local.cluster_name
-  vpc_cidr           = var.vpc_cidr
-  availability_zones = var.availability_zones
-  kms_key_arn        = module.kms_audit.kms_key_arn
-  log_retention_days = var.log_retention_days
-  tags               = local.common_tags
+  name_prefix               = "${var.name_prefix}-${var.environment}"
+  cluster_name              = local.cluster_name
+  vpc_cidr                  = var.vpc_cidr
+  availability_zones        = var.availability_zones
+  kms_key_arn               = module.kms_audit.kms_key_arn
+  log_retention_days        = var.log_retention_days
+  enable_eks_node_endpoints = var.enable_eks_node_endpoints
+  tags                      = local.common_tags
 }
 
 module "bedrock_guardrail" {

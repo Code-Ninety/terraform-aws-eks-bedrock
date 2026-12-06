@@ -60,6 +60,12 @@ variable "log_retention_days" {
   }
 }
 
+variable "enable_eks_node_endpoints" {
+  type        = bool
+  description = "Provision ec2, ecr.api, ecr.dkr, eks, and kms Interface VPC Endpoints so private EKS worker nodes can bootstrap and pull images without NAT or IGW."
+  default     = true
+}
+
 variable "tags" {
   type        = map(string)
   description = "Tags applied to all resources in this module."

@@ -192,6 +192,22 @@ resource "aws_s3_bucket_object_lock_configuration" "audit" {
   depends_on = [aws_s3_bucket_versioning.audit]
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "audit" {
+  bucket = aws_s3_bucket.audit.id
+
+  rule {
+    id     = "transition-audit-logs-to-glacier-ir"
+    status = "Enabled"
+
+    filter {}
+
+    transition {
+      days          = 90
+      storage_class = "GLACIER_IR"
+    }
+  }
+}
+
 resource "aws_s3_bucket_policy" "audit" {
   bucket = aws_s3_bucket.audit.id
 
@@ -312,6 +328,7 @@ resource "aws_bedrock_model_invocation_logging_configuration" "this" {
   }
 
   depends_on = [
+    aws_s3_bucket_server_side_encryption_configuration.audit,
     aws_s3_bucket_policy.audit,
     aws_iam_role_policy.bedrock_logging
   ]

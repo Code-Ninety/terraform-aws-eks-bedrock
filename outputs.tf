@@ -43,6 +43,11 @@ output "s3_gateway_endpoint_id" {
   description = "Gateway VPC Endpoint ID for Amazon S3."
 }
 
+output "interface_endpoint_ids" {
+  value       = module.vpc_privatelink.interface_endpoint_ids
+  description = "Map of AWS service short names to Interface VPC Endpoint IDs."
+}
+
 output "cluster_id" {
   value       = module.eks_irsa_bedrock.cluster_id
   description = "ID of the private Amazon EKS cluster."

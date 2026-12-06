@@ -224,6 +224,12 @@ variable "enforce_vpce_source_condition" {
   default     = true
 }
 
+variable "enable_eks_node_endpoints" {
+  type        = bool
+  description = "Provision ec2, ecr.api, ecr.dkr, eks, and kms Interface VPC Endpoints so private EKS worker nodes can bootstrap without NAT or IGW."
+  default     = true
+}
+
 variable "enable_bedrock_guardrail" {
   type        = bool
   description = "Provision a KMS-encrypted Amazon Bedrock Guardrail and bind its ARN to the IRSA policy."
