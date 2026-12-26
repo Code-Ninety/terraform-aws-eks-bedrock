@@ -31,7 +31,7 @@ variables {
   environment        = "prod"
   availability_zones = ["us-east-1a", "us-east-1b"]
   allowed_bedrock_model_arns = [
-    "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0"
+    "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5-6"
   ]
 }
 
@@ -188,8 +188,13 @@ run "eks_irsa_fail_closed_and_no_wildcards" {
     guardrail_arn   = "arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1234567890"
     source_vpce_ids = ["vpce-0123456789abcdef0"]
     allowed_bedrock_model_arns = [
-      "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-5-sonnet-20241022-v2:0"
+      "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5-6"
     ]
+  }
+
+  assert {
+    condition     = aws_eks_cluster.this.version == "1.37"
+    error_message = "The default Kubernetes version must be 1.37."
   }
 
   assert {
@@ -348,4 +353,50 @@ run "reject_wildcard_public_access_cidr" {
   expect_failures = [
     var.public_access_cidrs
   ]
+}
+
+run "accept_future_kubernetes_version" {
+  command = plan
+
+  variables {
+    kubernetes_version = "1.42"
+  }
+
+  assert {
+    condition     = output.cluster_name == "fintech-prod-eks"
+    error_message = "A newer Kubernetes minor version must pass the format check."
+  }
+}
+
+run "reject_kubernetes_patch_version" {
+  command = plan
+
+  variables {
+    kubernetes_version = "1.37.2"
+  }
+
+  expect_failures = [
+    var.kubernetes_version
+  ]
+}
+
+run "reject_kubernetes_version_with_v" {
+  command = plan
+
+  variables {
+    kubernetes_version = "v1.37"
+  }
+
+  expect_failures = [
+    var.kubernetes_version
+  ]
+}
+
+# Passes when the example gives a complete plan, with every variable check and precondition met.
+run "example_regulated_fintech_baseline" {
+  command = plan
+
+  module {
+    source = "./examples/regulated-fintech-baseline"
+  }
 }

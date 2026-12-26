@@ -15,7 +15,7 @@ module "eks_bedrock" {
   environment        = "prod"
   vpc_cidr           = "10.40.0.0/16"
   availability_zones = ["us-east-1a", "us-east-1b", "us-east-1c"]
-  kubernetes_version = "1.31"
+  kubernetes_version = "1.37"
 
   endpoint_public_access     = false
   object_lock_mode           = "COMPLIANCE"
@@ -26,11 +26,12 @@ module "eks_bedrock" {
   workload_namespace       = "payments-ai"
   workload_service_account = "kyc-reviewer"
 
+  # The profile, and the model in each region the profile uses when called from us-east-1.
   allowed_bedrock_model_arns = [
-    "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-sonnet-4-20250514-v1:0",
-    "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-4-20250514-v1:0",
-    "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-sonnet-4-20250514-v1:0",
-    "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-4-20250514-v1:0",
+    "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-sonnet-5-6",
+    "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5-6",
+    "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-sonnet-5-6",
+    "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-5-6",
     "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
   ]
 
