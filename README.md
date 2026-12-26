@@ -4,7 +4,7 @@ This AWS EKS Terraform module creates a private Kubernetes cluster whose pods ca
 
 It is for teams that run their applications on Amazon EKS, want to use Bedrock models from there, and may not send that traffic over the public internet.
 
-Try it without an AWS account. The 13 tests run against a stand-in for AWS and create nothing:
+Try it without an AWS account. The 17 tests run against a stand-in for AWS and create nothing:
 
 ```bash
 git clone https://github.com/Code-Ninety/terraform-aws-eks-bedrock.git && cd terraform-aws-eks-bedrock && terraform init -backend=false && terraform test
@@ -17,7 +17,7 @@ To create the cluster you need an AWS account, access to the Bedrock models you 
 - It does not create worker nodes, Karpenter or Kubernetes add-ons. Bring your own.
 - It does not give anyone admin access to the cluster. Add an [EKS access entry](https://docs.aws.amazon.com/eks/latest/userguide/access-entries.html), or set `bootstrap_cluster_creator_admin_permissions = true` before the first apply.
 - It does not connect the VPC to your network. The Kubernetes API is private, so `kubectl` only works from inside the VPC or over a VPN, peering or Direct Connect that you add.
-- It does not support Kubernetes versions after 1.33 or `global.` inference profiles.
+- It does not support `global.` inference profiles.
 - It does not force the guardrail on every call. The role may use it; your application has to send it.
 - It does not make you compliant with a standard by itself.
 
@@ -32,12 +32,12 @@ provider "aws" {
 
 module "eks_bedrock" {
   source  = "Code-Ninety/eks-bedrock/aws"
-  version = "1.1.2"
+  version = "1.2.0"
 
   name_prefix        = "example"
   environment        = "dev"
   availability_zones = ["us-east-1a", "us-east-1b"]
-  kubernetes_version = "1.33"
+  kubernetes_version = "1.37"
 
   allowed_bedrock_model_arns = [
     "arn:aws:bedrock:us-east-1::foundation-model/MODEL_ID"
@@ -47,11 +47,11 @@ module "eks_bedrock" {
 
 Three things to know before you apply it:
 
-- **Set `kubernetes_version`.** The default is 1.31, and AWS no longer creates clusters with that version. For 1.33 AWS charges the [extended support price](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html).
+- **Set `kubernetes_version` yourself.** The default, 1.37, is in standard support until 1 December 2027. [AWS decides which versions it accepts](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) and charges more for those in extended support. For a cluster you already have, set the version it runs now and go up one minor version at a time, because AWS refuses larger steps.
 - **Models with an inference profile.** Most current Claude models are only offered through one. List the ARN of the profile and the ARN of the model in each region the profile uses, as [AWS describes](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-prereq.html).
 - **Bedrock logging is one setting per account and region.** The module takes it over. If you already log Bedrock calls there, set `enable_invocation_logging = false`.
 
-A longer configuration with three zones, blocked topics and a pattern filter is in [examples/regulated-fintech-baseline](examples/regulated-fintech-baseline/). It still names Kubernetes 1.31 and Claude Sonnet 4, which AWS no longer offers, so change both before you use it.
+A longer configuration with three zones, blocked topics and a pattern filter is in [examples/regulated-fintech-baseline](examples/regulated-fintech-baseline/). It uses Kubernetes 1.37 and Claude Sonnet 5.6. Put your own AWS account number into the ARN of the inference profile.
 
 ## Call Bedrock from a pod
 
@@ -89,7 +89,7 @@ The guardrail also works alone, as a small AWS Bedrock Terraform module for a cl
 ```hcl
 module "guardrail" {
   source  = "Code-Ninety/eks-bedrock/aws//modules/bedrock-guardrail"
-  version = "1.1.2"
+  version = "1.2.0"
 
   guardrail_name = "example-guardrail"
   kms_key_arn    = "YOUR_KMS_KEY_ARN"
@@ -107,7 +107,7 @@ To make the guardrail compulsory, add a `Deny` statement with the [`bedrock:Guar
 | `availability_zones` | required | At least two zones |
 | `allowed_bedrock_model_arns` | required | Models the pods may call, without `*` |
 | `allowed_knowledge_base_arns` | `[]` | Bedrock Knowledge Bases the pods may search |
-| `kubernetes_version` | `"1.31"` | 1.29 to 1.33, see above |
+| `kubernetes_version` | `"1.37"` | Kubernetes minor version, see above |
 | `vpc_cidr` | `"10.40.0.0/16"` | Address range of the VPC |
 | `workload_namespace` | `"ai-workloads"` | Namespace of the service account |
 | `workload_service_account` | `"bedrock-agent"` | Service account that may call Bedrock |

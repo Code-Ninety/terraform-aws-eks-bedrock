@@ -17,7 +17,7 @@
     "IRSA",
     "Bedrock guardrails"
   ],
-  "usage": "module \"eks_bedrock\" {\n  source  = \"Code-Ninety/eks-bedrock/aws\"\n  version = \"~> 1.1\"\n\n  name_prefix        = \"example\"\n  environment        = \"dev\"\n  availability_zones = [\"us-east-1a\", \"us-east-1b\"]\n  kubernetes_version = \"1.33\"\n\n  allowed_bedrock_model_arns = [\n    \"arn:aws:bedrock:us-east-1::foundation-model/MODEL_ID\"\n  ]\n}",
+  "usage": "module \"eks_bedrock\" {\n  source  = \"Code-Ninety/eks-bedrock/aws\"\n  version = \"~> 1.2\"\n\n  name_prefix        = \"example\"\n  environment        = \"dev\"\n  availability_zones = [\"us-east-1a\", \"us-east-1b\"]\n  kubernetes_version = \"1.37\"\n\n  allowed_bedrock_model_arns = [\n    \"arn:aws:bedrock:us-east-1::foundation-model/MODEL_ID\"\n  ]\n}",
   "needs": [
     "Terraform 1.8 or newer and the AWS provider from 5.70 up to, but not including, 6.0",
     "An AWS account, access to the Bedrock models you list, and permission to create the resources; AWS charges for them",

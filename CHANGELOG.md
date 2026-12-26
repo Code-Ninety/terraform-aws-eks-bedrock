@@ -4,6 +4,19 @@ All notable changes to this module are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-27
+
+### Before you update
+- The default `kubernetes_version` goes from 1.31 to 1.37. If your configuration does not set it, set it to the version your cluster runs now before you apply. AWS updates a cluster one minor version at a time and refuses the larger step. Support for 1.31 ended in November 2026 and AWS updates such clusters by itself, so look up the version first.
+
+### Changed
+- `kubernetes_version` defaults to 1.37, which AWS keeps in standard support until 1 December 2027.
+- The check on `kubernetes_version` looks at the format only (`1.37`), so new Kubernetes versions work without an update of this module. AWS decides which versions it accepts.
+- `examples/regulated-fintech-baseline` uses Kubernetes 1.37 and Claude Sonnet 5.6 with its US inference profile. It named Kubernetes 1.31 and Claude Sonnet 4, which AWS no longer offers.
+
+### Added
+- Tests for the default version, the format check and the example.
+
 ## [1.1.2] - 2026-12-27
 
 Documentation only, no Terraform code changes.
