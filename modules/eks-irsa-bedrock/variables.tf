@@ -10,12 +10,13 @@ variable "cluster_name" {
 
 variable "kubernetes_version" {
   type        = string
-  description = "Amazon EKS Kubernetes control plane version."
-  default     = "1.31"
+  description = "Amazon EKS Kubernetes control plane version, for example 1.37. AWS decides which versions it accepts: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html"
+  default     = "1.37"
 
+  # Checks the format only, so a new Kubernetes release needs no change here.
   validation {
-    condition     = can(regex("^1\\.(29|30|31|32|33)$", var.kubernetes_version))
-    error_message = "kubernetes_version must be a supported EKS version (1.29 through 1.33)."
+    condition     = can(regex("^1\\.[0-9]{2}$", var.kubernetes_version))
+    error_message = "kubernetes_version must be a minor version such as 1.37, without a patch number."
   }
 }
 
