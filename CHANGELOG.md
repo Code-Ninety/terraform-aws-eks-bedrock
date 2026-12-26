@@ -4,6 +4,15 @@ All notable changes to this module are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-27
+
+Documentation only, no Terraform code changes.
+
+- Rewrote the README in plain words, with a list of what the module does not do.
+- The README examples set `kubernetes_version = "1.33"`, because AWS no longer creates clusters with the default, 1.31.
+- Removed the reference to PCI DSS 3.3 from the table of controls. It covers sensitive authentication data, not card numbers in prompts.
+- The release texts carry keywords and a line that says who maintains the project.
+
 ## [1.1.1] - 2026-12-27
 
 ### Fixed
