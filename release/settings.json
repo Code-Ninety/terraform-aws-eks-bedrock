@@ -1,13 +1,23 @@
 {
-  "name": "Terraform module for Amazon EKS with Amazon Bedrock",
+  "name": "AWS EKS Terraform Module for Amazon Bedrock",
   "organisation": "Code Ninety",
   "account": "codeninety",
   "repository": "Code-Ninety/terraform-aws-eks-bedrock",
   "homepage": "https://codeninety.com/services/aws-partner-pakistan",
+  "maintainer": "Code Ninety, AWS consulting",
   "licence": "MIT",
-  "short_text": "Terraform module for a private Amazon EKS cluster that calls Amazon Bedrock over PrivateLink.",
-  "about": "A Terraform module that creates a private Amazon EKS cluster in its own VPC without an internet or NAT gateway, VPC endpoints for Amazon Bedrock and the other AWS services the cluster calls, a KMS key, an S3 bucket with Object Lock for audit logs, an IAM role that lets one Kubernetes service account call only the Bedrock models you list, and a Bedrock guardrail. The texts of prompts and answers are not logged unless you turn that on. The module does not create worker nodes. Its tests run with terraform test and mock providers, without an AWS account.",
-  "usage": "module \"eks_bedrock\" {\n  source  = \"Code-Ninety/eks-bedrock/aws\"\n  version = \"~> 1.1\"\n\n  name_prefix        = \"example\"\n  environment        = \"dev\"\n  availability_zones = [\"us-east-1a\", \"us-east-1b\"]\n\n  allowed_bedrock_model_arns = [\n    \"arn:aws:bedrock:us-east-1::foundation-model/MODEL_ID\"\n  ]\n}",
+  "short_text": "AWS EKS Terraform module: a private cluster that calls Amazon Bedrock over PrivateLink.",
+  "about": "An AWS EKS Terraform module that creates a private cluster in its own VPC without an internet or NAT gateway, VPC endpoints for Amazon Bedrock and the other AWS services the cluster calls, a KMS key, an S3 bucket with Object Lock for logs, an IAM role that lets one Kubernetes service account call only the Bedrock models you list, and a Bedrock guardrail. The texts of prompts and answers are not logged unless you turn that on. The module does not create worker nodes. Its tests run with terraform test and mock providers, without an AWS account.",
+  "keywords": [
+    "Terraform module",
+    "AWS EKS",
+    "Amazon Bedrock",
+    "AWS PrivateLink",
+    "Kubernetes",
+    "IRSA",
+    "Bedrock guardrails"
+  ],
+  "usage": "module \"eks_bedrock\" {\n  source  = \"Code-Ninety/eks-bedrock/aws\"\n  version = \"~> 1.1\"\n\n  name_prefix        = \"example\"\n  environment        = \"dev\"\n  availability_zones = [\"us-east-1a\", \"us-east-1b\"]\n  kubernetes_version = \"1.33\"\n\n  allowed_bedrock_model_arns = [\n    \"arn:aws:bedrock:us-east-1::foundation-model/MODEL_ID\"\n  ]\n}",
   "needs": [
     "Terraform 1.8 or newer and the AWS provider from 5.70 up to, but not including, 6.0",
     "An AWS account, access to the Bedrock models you list, and permission to create the resources; AWS charges for them",
