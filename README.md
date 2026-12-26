@@ -31,7 +31,7 @@ flowchart LR
 
 ```hcl
 module "eks_bedrock" {
-  source = "git::https://github.com/Code-Ninety/terraform-aws-eks-bedrock.git?ref=v1.1.0"
+  source = "git::https://github.com/Code-Ninety/terraform-aws-eks-bedrock.git?ref=v1.1.1"
 
   name_prefix        = "finpay"
   environment        = "prod"
@@ -56,7 +56,7 @@ See [examples/regulated-fintech-baseline](examples/regulated-fintech-baseline/) 
 | Private API & zero-egress AI routing | ISO 27001 A.8.20 / A.8.22, PCI DSS 1.3 | `aws_eks_cluster.vpc_config` (`endpoint_public_access = false`), zero NAT/IGW routes, PrivateLink endpoints for Bedrock, STS, and Logs |
 | Key management & envelope encryption | ISO 27001 A.8.24, SOC 2 CC6.1, PCI DSS 3.5 | Customer-managed `aws_kms_key` with `enable_key_rotation = true`, EKS `secrets` encryption, KMS-encrypted Guardrails and log groups |
 | Tamper-evident audit retention | ISO 27001 A.8.15, SOC 2 CC7.2, PCI DSS 10.5 | S3 Object Lock (`>= 30` days), versioning, `aws:SecureTransport` deny policy, CloudWatch log retention (`>= 90` days), VPC Flow Logs (`ALL`) |
-| PII & credential minimization | PCI DSS 3.3, GDPR Art. 5(1)(c) | `text_data_delivery_enabled = false` default on invocation logs; Guardrail `BLOCK` on PAN, SSN, IBAN, and AWS credentials. AWS IAM cannot force `guardrailIdentifier` on `bedrock:InvokeModel`, so mandatory guardrail enforcement pairs this module with an application-layer gateway such as [`Code-Ninety/claude-bedrock-mcp-server`](https://github.com/Code-Ninety/claude-bedrock-mcp-server) |
+| PII & credential minimization | PCI DSS 3.3, GDPR Art. 5(1)(c) | `text_data_delivery_enabled = false` default on invocation logs; Guardrail `BLOCK` on PAN, SSN, IBAN, and AWS credentials. The module's IAM policy lets the role apply the guardrail but does not force it. To force it, add a `Deny` statement with the [`bedrock:GuardrailIdentifier`](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html) condition key to the role; read the limits on that AWS page first |
 | Least-privilege workload identity | ISO 27001 A.8.2, SOC 2 CC6.3, PCI DSS 7.2 | OIDC IRSA bound to single `namespace:service_account`; variable validations reject wildcard `*` model ARNs; `aws:SourceVpce` and `kms:ViaService` conditions |
 
 ## AWS EKS Blueprints & Control Tower vs. Regulated AI Bedrock Baseline
