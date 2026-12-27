@@ -1,5 +1,7 @@
 # AWS EKS Terraform module for Amazon Bedrock
 
+[![Tests](https://github.com/Code-Ninety/terraform-aws-eks-bedrock/actions/workflows/ci.yml/badge.svg)](https://github.com/Code-Ninety/terraform-aws-eks-bedrock/actions/workflows/ci.yml) [![Security](https://github.com/Code-Ninety/terraform-aws-eks-bedrock/actions/workflows/security.yml/badge.svg)](https://github.com/Code-Ninety/terraform-aws-eks-bedrock/actions/workflows/security.yml)
+
 This AWS EKS Terraform module creates a private Kubernetes cluster whose pods call Amazon Bedrock over AWS PrivateLink. The VPC has no internet gateway and no NAT gateway.
 
 It is for teams that run their applications on Amazon EKS, want to use Bedrock models from there, and may not send that traffic over the public internet.
@@ -160,6 +162,8 @@ terraform validate
 tflint --init && tflint --recursive
 terraform test -verbose
 ```
+
+Machines run the same on every change, together with a search for secrets in the whole history and a check of the workflows themselves. [Anyone can read the runs](https://github.com/Code-Ninety/terraform-aws-eks-bedrock/actions).
 
 ## Help and changes
 
