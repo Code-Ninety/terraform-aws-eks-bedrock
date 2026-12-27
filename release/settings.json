@@ -27,6 +27,7 @@
   "image_extras": [],
   "sites": {
     "pypi": false,
+    "npm": false,
     "mcp_registry": false,
     "dockerhub": false,
     "anaconda": false,
